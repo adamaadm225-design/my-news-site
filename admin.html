@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة صحيفة المستقبل - التحكم الكامل</title>
+    <style>
+        :root { --p: #e60000; --bg: #0f172a; --c: #1e293b; --t: #f8fafc; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--t); margin: 0; padding: 15px; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: var(--c); border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid #334155; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        h2 { color: var(--p); font-size: 1.1rem; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-top: 0; }
+        
+        .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px; }
+        .stat-box { background: #020617; padding: 15px; border-radius: 10px; text-align: center; border: 1px solid var(--p); }
+        .stat-box big { display: block; font-size: 2rem; font-weight: bold; }
+
+        label { display: block; margin: 10px 0 5px; font-size: 0.85rem; color: #94a3b8; }
+        input, textarea, select { width: 100%; padding: 12px; margin-bottom: 10px; border-radius: 8px; border: 1px solid #334155; background: #020617; color: white; box-sizing: border-box; }
+        
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; font-size: 1rem; }
+        .btn-pub { background: var(--p); color: white; margin-top: 10px; }
+        .btn-ad { background: #fbbf24; color: black; }
+        .btn-save { background: #3b82f6; color: white; }
+
+        .news-item { background: #020617; padding: 10px; margin-top: 5px; border-radius: 5px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #334155; }
+        #prev, #adPrev { width: 100%; height: 160px; object-fit: cover; display: none; border-radius: 8px; margin-top: 10px; border: 1px solid var(--p); }
+        
+        .section-title { color: #94a3b8; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 15px; display: block; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1 style="text-align: center; margin-bottom: 30px;">لوحة تحكم الأرباح والمحتوى ✍️</h1>
+
+    <div class="stats-grid">
+        <div class="stat-box"><big id="totalViews">0</big><small>زيارات الموقع</small></div>
+        <div class="stat-box"><big id="totalReads">0</big><small>قراءات الأخبار</small></div>
+    </div>
+
+    <div class="card" style="border-right: 5px solid #3b82f6;">
+        <h2>📢 الشريط الإخباري والعناوين</h2>
+        <label>الأخبار العاجلة (تظهر في الشريط المتحرك)</label>
+        <textarea id="tickerInput" rows="2" placeholder="اكتب الأخبار العاجلة هنا..."></textarea>
+        
+        <label>أهم العناوين (تظهر في القائمة الجانبية بالرئيسية)</label>
+        <input type="text" id="side1" placeholder="العنوان الجانبي الأول">
+        <input type="text" id="side2" placeholder="العنوان الجانبي الثاني">
+        
+        <button class="btn btn-save" onclick="saveGeneralSettings()">حفظ التعديلات العامة</button>
+    </div>
+
+    <div class="card" style="border-right: 5px solid #fbbf24;">
+        <h2>💰 مساحة الإعلانات (الأرباح)</h2>
+        <label>رابط الإعلان (يفتح عند الضغط على الصورة)</label>
+        <input type="text" id="adLink" placeholder="https://example.com">
+        <label>صورة الإعلان (بنر إعلاني)</label>
+        <input type="file" accept="image/*" onchange="previewImg(this, 'adPrev')">
+        <img id="adPrev">
+        <button class="btn btn-ad" onclick="saveAd()">تفعيل الإعلان في الموقع</button>
+    </div>
+
+    <div class="card" style="border-right: 5px solid var(--p);">
+        <h2>📰 إضافة خبر رئيسي</h2>
+        <label>قسم الخبر</label>
+        <select id="cat">
+            <option>سياسة</option>
+            <option>رياضة</option>
+            <option>تكنولوجيا</option>
+            <option>منوعات</option>
+        </select>
+        <label>عنوان الخبر</label>
+        <input type="text" id="tit" placeholder="أدخل العنوان هنا">
+        <label>صورة الخبر الرئيسية</label>
+        <input type="file" accept="image/*" onchange="previewImg(this, 'prev')">
+        <img id="prev">
+        <label>محتوى الخبر</label>
+        <textarea id="des" rows="5" placeholder="تفاصيل الخبر..."></textarea>
+        <button class="btn btn-pub" onclick="publish()">نشر الخبر الآن 🚀</button>
+    </div>
+
+    <div class="card">
+        <h2>📂 الأخبار المنشورة (إدارة وحذف)</h2>
+        <div id="list"></div>
+    </div>
+</div>
+
+<script>
+    let tempImg = "", tempAdImg = "";
+
+    // معاينة الصور
+    function previewImg(input, id) {
+        if (input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                if(id === 'prev') tempImg = e.target.result;
+                else tempAdImg = e.target.result;
+                const imgEl = document.getElementById(id);
+                imgEl.src = e.target.result;
+                imgEl.style.display = 'block';
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    }
+
+    // حفظ الشريط والعناوين الجانبية
+    function saveGeneralSettings() {
+        const ticker = document.getElementById('tickerInput').value;
+        const s1 = document.getElementById('side1').value;
+        const s2 = document.getElementById('side2').value;
+        
+        localStorage.setItem('tickerContent', ticker);
+        localStorage.setItem('sideLinks', JSON.stringify([s1, s2]));
+        alert("تم تحديث الشريط والعناوين الجانبية!");
+    }
+
+    // حفظ الإعلان
+    function saveAd() {
+        const link = document.getElementById('adLink').value;
+        if(!tempAdImg) return alert("يرجى اختيار صورة للإعلان أولاً");
+        localStorage.setItem('siteAd', JSON.stringify({ image: tempAdImg, url: link }));
+        alert("تم تفعيل الإعلان بنجاح!");
+    }
+
+    // نشر خبر
+    function publish() {
+        const title = document.getElementById('tit').value;
+        const desc = document.getElementById('des').value;
+        const category = document.getElementById('cat').value;
+
+        if(!tempImg || !title || !desc) return alert("يرجى تعبئة كافة الحقول واختيار صورة الخبر");
+
+        const articles = JSON.parse(localStorage.getItem('articles')) || [];
+        articles.push({
+            id: Date.now(),
+            title: `[${category}] ${title}`,
+            image: tempImg,
+            desc: desc
+        });
+        localStorage.setItem('articles', JSON.stringify(articles));
+        alert("تم النشر بنجاح!");
+        location.reload();
+    }
+
+    // حذف خبر
+    function deleteArt(id) {
+        if(confirm("هل تريد حذف هذا الخبر نهائياً؟")) {
+            let arts = JSON.parse(localStorage.getItem('articles')) || [];
+            localStorage.setItem('articles', JSON.stringify(arts.filter(a => a.id !== id)));
+            location.reload();
+        }
+    }
+
+    // عند تحميل الصفحة
+    window.onload = () => {
+        // تحميل الإحصائيات
+        document.getElementById('totalViews').innerText = localStorage.getItem('totalSiteViews') || 0;
+        const stats = JSON.parse(localStorage.getItem('articleReadStats')) || {};
+        document.getElementById('totalReads').innerText = Object.values(stats).reduce((a,b)=>a+b, 0);
+
+        // تحميل الإعدادات المحفوظة
+        document.getElementById('tickerInput').value = localStorage.getItem('tickerContent') || "";
+        const sides = JSON.parse(localStorage.getItem('sideLinks')) || [];
+        if(sides[0]) document.getElementById('side1').value = sides[0];
+        if(sides[1]) document.getElementById('side2').value = sides[1];
+
+        // تحميل قائمة الأخبار
+        const arts = JSON.parse(localStorage.getItem('articles')) || [];
+        const listDiv = document.getElementById('list');
+        if(arts.length === 0) listDiv.innerHTML = "<small>لا توجد أخبار حالياً</small>";
+        else {
+            listDiv.innerHTML = arts.map(a => `
+                <div class="news-item">
+                    <span>${a.title} <br> <small style="color:#94a3b8">👁️ قراءات: ${stats[a.id] || 0}</small></span>
+                    <button onclick="deleteArt(${a.id})" style="background:#ef4444; color:white; border:none; padding:8px 12px; border-radius:6px; cursor:pointer;">حذف</button>
+                </div>
+            `).reverse().join('');
+        }
+    };
+</script>
+</body>
+</html>
